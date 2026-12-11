@@ -1,0 +1,130 @@
+@model HotelSystem.Shared.DTOs.Common.PagedResult<HotelSystem.Shared.DTOs.Rooms.RoomTypeDetailDto>
+@{
+    ViewData["Title"] = "Quản lý Hạng phòng";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    var keyword = ViewBag.Keyword as string;
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h3 class="fw-bold mb-0">Quản lý Hạng phòng</h3>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary me-2">Dashboard</a>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addModal">+ Thêm hạng phòng</button>
+        </div>
+    </div>
+
+    <form asp-action="RoomTypes" method="get" class="row g-2 mb-3">
+        <div class="col-md-4">
+            <input type="text" name="keyword" class="form-control" placeholder="Tìm theo tên hạng phòng..." value="@keyword" />
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-outline-primary">Tìm kiếm</button>
+        </div>
+    </form>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>Tên hạng phòng</th>
+                    <th>Giá/đêm</th>
+                    <th>Sức chứa</th>
+                    <th>Diện tích</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td>@item.RoomTypeId</td>
+                        <td class="fw-bold">@item.TypeName</td>
+                        <td>@item.BasePrice.ToString("N0")đ</td>
+                        <td>@item.MaxAdults lớn, @item.MaxChildren trẻ</td>
+                        <td>@(item.AreaSqm ?? 0) m²</td>
+                        <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-sm btn-outline-primary me-1"
+                                    data-bs-toggle="modal" data-bs-target="#editModal"
+                                    onclick="openEditRoomType(@item.RoomTypeId, '@Html.Raw(item.TypeName.Replace("'", "\\'"))', @item.BasePrice, @item.MaxAdults, @item.MaxChildren, @(item.AreaSqm ?? 25), '@Html.Raw((item.Amenities ?? "").Replace("'", "\\'"))', '@Html.Raw((item.Description ?? "").Replace("'", "\\'"))')">
+                                Sửa
+                            </button>
+                            <form asp-area="Admin" asp-controller="Dashboard" asp-action="DeleteRoomType" asp-route-id="@item.RoomTypeId" method="post" class="d-inline"
+                                  onsubmit="return confirm('Xóa hạng phòng này?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_Pagination" model="Model" />
+</div>
+
+<div class="modal fade" id="addModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4">
+            <form asp-action="CreateRoomType" method="post">
+                <div class="modal-header"><h5 class="modal-title fw-bold">Thêm hạng phòng mới</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="mb-2"><label class="form-label">Tên hạng phòng</label><input name="TypeName" class="form-control" required /></div>
+                    <div class="mb-2"><label class="form-label">Giá niêm yết (VNĐ)</label><input name="BasePrice" type="number" class="form-control" required /></div>
+                    <div class="row g-2 mb-2">
+                        <div class="col"><label class="form-label">Người lớn</label><input name="MaxAdults" type="number" value="2" class="form-control" /></div>
+                        <div class="col"><label class="form-label">Trẻ em</label><input name="MaxChildren" type="number" value="1" class="form-control" /></div>
+                        <div class="col"><label class="form-label">Diện tích (m²)</label><input name="AreaSqm" type="number" value="30" class="form-control" /></div>
+                    </div>
+                    <div class="mb-2"><label class="form-label">Tiện nghi</label><input name="Amenities" class="form-control" placeholder="Wifi, Điều hòa, TV..." /></div>
+                    <div class="mb-2"><label class="form-label">Mô tả</label><textarea name="Description" class="form-control" rows="2"></textarea></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-primary">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4">
+            <form asp-area="Admin" asp-controller="Dashboard" asp-action="EditRoomType" method="post">
+                <input type="hidden" name="id" id="editRtId" />
+                <div class="modal-header"><h5 class="modal-title fw-bold">Cập nhật hạng phòng</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="mb-2"><label class="form-label">Tên hạng phòng</label><input name="TypeName" id="editRtName" class="form-control" required /></div>
+                    <div class="mb-2"><label class="form-label">Giá niêm yết (VNĐ)</label><input name="BasePrice" id="editRtPrice" type="number" class="form-control" required /></div>
+                    <div class="row g-2 mb-2">
+                        <div class="col"><label class="form-label">Người lớn</label><input name="MaxAdults" id="editRtAdults" type="number" class="form-control" /></div>
+                        <div class="col"><label class="form-label">Trẻ em</label><input name="MaxChildren" id="editRtChildren" type="number" class="form-control" /></div>
+                        <div class="col"><label class="form-label">Diện tích (m²)</label><input name="AreaSqm" id="editRtArea" type="number" class="form-control" /></div>
+                    </div>
+                    <div class="mb-2"><label class="form-label">Tiện nghi</label><input name="Amenities" id="editRtAmenities" class="form-control" /></div>
+                    <div class="mb-2"><label class="form-label">Mô tả</label><textarea name="Description" id="editRtDesc" class="form-control" rows="2"></textarea></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-primary">Cập nhật</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openEditRoomType(id, name, price, adults, children, area, amenities, desc) {
+            document.getElementById('editRtId').value = id;
+            document.getElementById('editRtName').value = name;
+            document.getElementById('editRtPrice').value = price;
+            document.getElementById('editRtAdults').value = adults;
+            document.getElementById('editRtChildren').value = children;
+            document.getElementById('editRtArea').value = area;
+            document.getElementById('editRtAmenities').value = amenities;
+            document.getElementById('editRtDesc').value = desc;
+        }
+    </script>
+}

@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="HotelSystem.API/HotelSystem.API.csproj" />
+  <Project Path="HotelSystem.FrontDesk/HotelSystem.FrontDesk.csproj" />
+  <Project Path="HotelSystem.Shared/HotelSystem.Shared.csproj" />
+  <Project Path="HotelSystem.Tests/HotelSystem.Tests.csproj" />
+  <Project Path="HotelSystem.Web/HotelSystem.Web.csproj" />
+</Solution>

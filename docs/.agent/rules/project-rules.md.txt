@@ -1,0 +1,32 @@
+# Quy tắc phát triển dự án HotelManagementSystem (.NET 10.0)
+
+## 1. Cấu trúc Solution & Phân lớp (Architecture)
+- Solution gồm 4 projects trên nền tảng `.NET 10.0`:
+  1. `HotelSystem.Shared`: Chứa toàn bộ `DTOs` (Request/Response), `Enums` (`BookingStatus`, `RoomStatus`, `UserRole`, `PaymentStatus`) và `Constants` dùng chung.
+  2. `HotelSystem.API`: ASP.NET Core Web API + EF Core + SQL Server + JWT Authentication.
+  3. `HotelSystem.Web`: ASP.NET Core MVC + Bootstrap 5 (Trang khách hàng & Khu vực `Areas/Admin`).
+  4. `HotelSystem.FrontDesk`: C# WinForms + `ReaLTaiizor` (App Quầy lễ tân).
+- **Quy tắc phụ thuộc:**
+  - Tuyệt đối không viết truy vấn EF Core (`DbContext`) trực tiếp trong Controller; phải tách qua tầng `Services` (`Controller -> Service -> HotelDbContext`).
+  - `HotelSystem.Web` và `HotelSystem.FrontDesk` tuyệt đối không kết nối trực tiếp vào SQL Server; mọi thao tác đọc/ghi dữ liệu đều phải gọi qua `HotelSystem.API`.
+
+## 2. Quy chuẩn Code & Định dạng (Coding Standards)
+- Đặt tên biến, hàm, class, thuộc tính và bảng Database bằng tiếng Anh chuẩn (`PascalCase` cho class/method/property, `camelCase` cho biến cục bộ, `_camelCase` cho private readonly field).
+- Viết comment giải thích ngắn gọn bằng tiếng Việt ở các đoạn logic nghiệp vụ phức tạp (tính tiền phòng, kiểm tra trùng lịch, hoàn tiền hủy phòng).
+- Tách các khối lệnh logic độc lập bằng một dòng trống để code thoáng và dễ đọc.
+- Bắt buộc dùng `async/await` cho mọi thao tác truy xuất Database và gọi HTTP API.
+
+## 3. Quy tắc An toàn Dữ liệu & Nghiệp vụ Cốt lõi (Business & Edge Cases)
+- **Chống đặt trùng phòng (Concurrency):** Mọi thao tác tạo `Booking` hoặc giữ chỗ tạm thời (`LockedUntil = DateTime.Now.AddMinutes(15)`) phải bọc trong `Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable)` hoặc khóa cập nhật để tránh 2 khách đặt cùng 1 phòng cuối cùng.
+- **Công thức kiểm tra trùng lịch (Overlap):** Luôn áp dụng điều kiện `Existing.CheckInDate < ReqCheckOut && Existing.CheckOutDate > ReqCheckIn` cho cả đơn đặt trên Web lẫn đơn khách vãng lai (`WalkIn`) tại quầy WinForms.
+- **Chốt giá tại thời điểm đặt:** Khi tạo `BookingDetail`, bắt buộc lưu giá hiện tại vào cột `PricePerNight`; khi tính hóa đơn sau này phải lấy từ `BookingDetail.PricePerNight`, không join lại `RoomTypes.BasePrice`.
+- **Trạng thái phòng vật lý:** Không cho phép Check-in vào phòng đang ở trạng thái `Cleaning` (Đang dọn dẹp) hoặc `Maintenance` (Bảo trì).
+
+## 4. Quy tắc Bảo mật & Phân quyền
+- Bảo vệ tất cả API quan trọng bằng `[Authorize]` và phân quyền rõ 3 vai trò: `Customer`, `Receptionist`, `Admin`.
+- Mật khẩu người dùng bắt buộc mã hóa bằng `BCrypt` hoặc `PasswordHasher` trước khi lưu xuống bảng `Users`, không bao giờ lưu plain-text.
+- Không hardcode chuỗi kết nối (Connection String) hoặc JWT Secret Key trong code; phải đọc từ `appsettings.json`.
+
+## 5. Quy tắc Riêng cho WinForms (`HotelSystem.FrontDesk`)
+- Toàn bộ lệnh gọi API từ WinForms phải tập trung trong lớp dịch vụ `ApiClientService` (sử dụng `HttpClient` và tự động gắn `Bearer Token` vào Header).
+- File code-behind của Form (`FrmMain.cs`, `UcRoomCard.cs`) chỉ xử lý hiển thị giao diện và sự kiện người dùng; mọi lệnh gọi mạng phải bọc trong `try-catch` để hiển thị `MessageBox` cảnh báo thân thiện, không làm treo hoặc sập ứng dụng khi mất kết nối API.

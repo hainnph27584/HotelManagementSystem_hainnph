@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Quản trị Grand Horizon</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="bg-light">
+    <div class="d-flex min-vh-100">
+        <!-- Fixed Left Sidebar -->
+        <aside class="d-flex flex-column text-white p-3" style="width: 260px; background-color: #0F172A; flex-shrink: 0;">
+            <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="text-decoration-none text-gold fw-bold fs-5 mb-4 px-2">
+                <i class="bi bi-building me-2"></i>Grand Horizon Admin
+            </a>
+
+            <ul class="nav nav-pills flex-column gap-1 mb-auto">
+                <li class="nav-item">
+                    <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="nav-link text-white">
+                        <i class="bi bi-speedometer2 me-2 text-gold"></i>Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a asp-area="Admin" asp-controller="Dashboard" asp-action="RoomTypes" class="nav-link text-white">
+                        <i class="bi bi-door-open me-2 text-gold"></i>Hạng phòng
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a asp-area="Admin" asp-controller="Dashboard" asp-action="Rooms" class="nav-link text-white">
+                        <i class="bi bi-grid-3x3-gap me-2 text-gold"></i>Phòng vật lý
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a asp-area="Admin" asp-controller="Dashboard" asp-action="Services" class="nav-link text-white">
+                        <i class="bi bi-cup-hot me-2 text-gold"></i>Dịch vụ
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a asp-area="Admin" asp-controller="Dashboard" asp-action="Promotions" class="nav-link text-white">
+                        <i class="bi bi-ticket-perforated me-2 text-gold"></i>Khuyến mãi
+                    </a>
+                </li>
+            </ul>
+
+            <hr class="border-secondary" />
+            <a asp-area="" asp-controller="Home" asp-action="Index" class="btn btn-outline-light btn-sm w-100">
+                <i class="bi bi-arrow-left-circle me-1"></i>Về trang khách
+            </a>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-grow-1 p-4">
+            @RenderBody()
+        </main>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

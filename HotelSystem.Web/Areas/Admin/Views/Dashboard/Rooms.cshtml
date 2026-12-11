@@ -1,0 +1,170 @@
+@model HotelSystem.Shared.DTOs.Common.PagedResult<HotelSystem.Shared.DTOs.Rooms.RoomDto>
+@using HotelSystem.Shared.DTOs.Rooms
+@{
+    ViewData["Title"] = "Quản lý Phòng vật lý";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    var roomTypes = ViewBag.RoomTypes as List<RoomTypeDetailDto> ?? new();
+    var keyword = ViewBag.Keyword as string;
+    int? floor = ViewBag.Floor;
+    int? roomTypeId = ViewBag.RoomTypeId;
+    var status = ViewBag.Status as string;
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h3 class="fw-bold mb-0">Quản lý Phòng vật lý</h3>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary me-2">Dashboard</a>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addModal">+ Thêm phòng</button>
+        </div>
+    </div>
+
+    <form asp-action="Rooms" method="get" class="row g-2 mb-3">
+        <div class="col-md-3">
+            <input type="text" name="keyword" class="form-control" placeholder="Tìm số phòng (P101...)" value="@keyword" />
+        </div>
+        <div class="col-md-2">
+            <select name="floor" class="form-select">
+                <option value="">Tất cả tầng</option>
+                @for (int f = 1; f <= 5; f++)
+                {
+                    <option value="@f" selected="@(floor == f)">Tầng @f</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select name="roomTypeId" class="form-select">
+                <option value="">Tất cả hạng phòng</option>
+                @foreach (var rt in roomTypes)
+                {
+                    <option value="@rt.RoomTypeId" selected="@(roomTypeId == rt.RoomTypeId)">@rt.TypeName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="status" class="form-select">
+                <option value="">Tất cả trạng thái</option>
+                @foreach (var st in Enum.GetNames<RoomStatus>())
+                {
+                    <option value="@st" selected="@(status == st)">@st</option>
+                }
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-outline-primary">Lọc</button>
+        </div>
+    </form>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>Số phòng</th>
+                    <th>Tầng</th>
+                    <th>Hạng phòng</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td class="fw-bold">@item.RoomNumber</td>
+                        <td>Tầng @item.Floor</td>
+                        <td>@item.TypeName</td>
+                        <td><span class="badge bg-secondary">@item.CurrentStatus</span></td>
+                        <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-sm btn-outline-primary me-1"
+                                    data-bs-toggle="modal" data-bs-target="#editModal"
+                                    onclick="openEditRoom(@item.RoomId, '@item.RoomNumber', @item.Floor, @item.RoomTypeId, '@item.CurrentStatus')">
+                                Sửa
+                            </button>
+                            <form asp-area="Admin" asp-controller="Dashboard" asp-action="DeleteRoom" asp-route-id="@item.RoomId" method="post" class="d-inline"
+                                  onsubmit="return confirm('Xóa phòng này?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_Pagination" model="Model" />
+</div>
+
+<div class="modal fade" id="addModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4">
+            <form asp-action="CreateRoom" method="post">
+                <div class="modal-header"><h5 class="modal-title fw-bold">Thêm phòng mới</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="mb-2"><label class="form-label">Số phòng</label><input name="RoomNumber" class="form-control" placeholder="VD: P401" required /></div>
+                    <div class="mb-2"><label class="form-label">Tầng</label><input name="Floor" type="number" value="1" class="form-control" required /></div>
+                    <div class="mb-2">
+                        <label class="form-label">Hạng phòng</label>
+                        <select name="RoomTypeId" class="form-select">
+                            @foreach (var rt in roomTypes)
+                            {
+                                <option value="@rt.RoomTypeId">@rt.TypeName</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-primary">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4">
+            <form asp-area="Admin" asp-controller="Dashboard" asp-action="EditRoom" method="post">
+                <input type="hidden" name="id" id="editRoomId" />
+                <div class="modal-header"><h5 class="modal-title fw-bold">Cập nhật phòng</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="mb-2"><label class="form-label">Số phòng</label><input name="RoomNumber" id="editRoomNumber" class="form-control" required /></div>
+                    <div class="mb-2"><label class="form-label">Tầng</label><input name="Floor" id="editRoomFloor" type="number" class="form-control" required /></div>
+                    <div class="mb-2">
+                        <label class="form-label">Hạng phòng</label>
+                        <select name="RoomTypeId" id="editRoomTypeId" class="form-select">
+                            @foreach (var rt in roomTypes)
+                            {
+                                <option value="@rt.RoomTypeId">@rt.TypeName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Trạng thái</label>
+                        <select name="CurrentStatus" id="editRoomStatus" class="form-select">
+                            @foreach (var st in Enum.GetNames<RoomStatus>())
+                            {
+                                <option value="@st">@st</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-primary">Cập nhật</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openEditRoom(id, roomNumber, floor, roomTypeId, status) {
+            document.getElementById('editRoomId').value = id;
+            document.getElementById('editRoomNumber').value = roomNumber;
+            document.getElementById('editRoomFloor').value = floor;
+            document.getElementById('editRoomTypeId').value = roomTypeId;
+            document.getElementById('editRoomStatus').value = status;
+        }
+    </script>
+}

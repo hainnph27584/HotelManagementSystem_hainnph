@@ -1,0 +1,7 @@
+---
+description: Code tính năng dựa trên file kế hoạch đã duyệt
+---
+1. Đọc file kế hoạch trong `docs/` và tuân thủ chặt chẽ `.agents/rules/general.md`.
+2. Tạo và hoàn thiện từng file trong `src/features/<ten-tinh-nang>/`.
+3. Kiểm tra lỗi cú pháp, kiểu dữ liệu (type) và đảm bảo các import hoạt động đúng.
+4. Cập nhật trạng thái hoàn thành vào file kế hoạch trong `docs/`.

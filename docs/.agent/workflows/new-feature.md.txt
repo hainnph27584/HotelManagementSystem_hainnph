@@ -1,0 +1,26 @@
+---
+description: Quy trình tạo một tính năng mới xuyên suốt từ Shared -> API -> Web / FrontDesk
+---
+
+Khi được yêu cầu xây dựng một tính năng mới, hãy thực hiện nghiêm ngặt theo đúng thứ tự các bước sau:
+
+1. **Đối chiếu đặc tả & Ràng buộc (Bắt buộc):**
+   - Đọc file `docs/hotel_booking_system_spec.md` (mục 2 & mục 3) để kiểm tra chính xác tên bảng, kiểu dữ liệu, trạng thái (`Status`) và công thức tính toán.
+   - Rà soát mục 4 (Edge Cases) xem tính năng này có liên quan đến trùng lịch đặt phòng (`Overlap`), khóa giữ chỗ 15 phút (`LockedUntil`), trạng thái dọn phòng (`Cleaning`) hay chốt giá lịch sử (`PricePerNight`) không.
+
+2. **Tạo Models dùng chung tại `HotelSystem.Shared`:**
+   - Tạo các lớp `RequestDto`, `ResponseDto` và `Enum` (nếu có) trong `HotelSystem.Shared`.
+   - Thêm Data Annotations (`[Required]`, `[Range]`, `[StringLength]`) để kiểm tra dữ liệu đầu vào ngay từ tầng DTO.
+
+3. **Xây dựng Backend tại `HotelSystem.API`:**
+   - Viết logic nghiệp vụ trong tầng `Services` (tuyệt đối không viết truy vấn EF Core trực tiếp trong Controller).
+   - Nếu thao tác ghi dữ liệu ảnh hưởng từ 2 bảng trở lên (ví dụ: Tạo Booking + Cập nhật `UsedCount` mã khuyến mãi, hoặc Check-out + Tạo Invoice + Đổi trạng thái Room), bắt buộc bọc trong `await using var transaction = await _context.Database.BeginTransactionAsync()`.
+   - Tạo API Endpoint trong `Controllers`, gắn phân quyền `[Authorize(Roles = "...")]` đúng đối tượng (`Customer`, `Receptionist`, hoặc `Admin`) và trả về cấu trúc response thống nhất (`200 OK`, `400 BadRequest`, `404 NotFound`).
+
+4. **Xây dựng Giao diện (Tùy theo đối tượng của tính năng):**
+   - **Nếu dành cho Khách hàng hoặc Admin:** Tạo/cập nhật Controller và Razor View (Bootstrap 5) trong `HotelSystem.Web` (Admin đặt trong `Areas/Admin`). Thực hiện validate phía client trước khi gửi request.
+   - **Nếu dành cho Quầy lễ tân:** Tạo/cập nhật Form hoặc `UserControl` trong `HotelSystem.FrontDesk` (dùng control của `ReaLTaiizor`). Mọi thao tác gọi API phải viết qua lớp `ApiClientService` (dùng `async/await` và bọc `try-catch` hiển thị `MessageBox` thông báo lỗi thân thiện khi mất kết nối).
+
+5. **Kiểm tra biên dịch & Tự rà soát:**
+   - Chạy lệnh `dotnet build HotelManagementSystem.sln` để đảm bảo toàn bộ 4 projects trên `.NET 10.0` biên dịch thành công, không có lỗi đỏ hoặc cảnh báo xung đột kiểu dữ liệu.
+   - Liệt kê ngắn gọn danh sách các file đã tạo/sửa và hướng dẫn cách test nhanh tính năng vừa làm.

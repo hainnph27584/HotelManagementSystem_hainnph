@@ -1,0 +1,109 @@
+@model HotelSystem.Shared.DTOs.Bookings.CreateBookingRequestDto
+@using HotelSystem.Shared.DTOs.Rooms
+@{
+    ViewData["Title"] = "Xác nhận đặt phòng";
+    var roomType = ViewBag.RoomType as RoomTypeDetailDto;
+    var nights = Math.Max(1, (int)Math.Ceiling((Model.CheckOutDate - Model.CheckInDate).TotalDays));
+    var basePrice = roomType?.BasePrice ?? 0m;
+    var quantity = Model.Items.FirstOrDefault()?.Quantity ?? 1;
+}
+
+<div class="container py-5">
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card card-luxury p-4 bg-white">
+                <h3 class="fw-bold mb-4">Thông tin đặt phòng</h3>
+
+                <form asp-action="Create" method="post" id="bookingForm">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <input type="hidden" name="Items[0].RoomTypeId" value="@(Model.Items.FirstOrDefault()?.RoomTypeId ?? 0)" />
+                    <input type="hidden" asp-for="CheckInDate" />
+                    <input type="hidden" asp-for="CheckOutDate" />
+                    <input type="hidden" asp-for="Adults" />
+                    <input type="hidden" asp-for="Children" />
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Số lượng phòng</label>
+                            <input type="number" name="Items[0].Quantity" id="roomQty" min="1" max="10"
+                                   value="@quantity" class="form-control" onchange="updateSummary()" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="PromotionCode" class="form-label fw-semibold">Mã khuyến mãi (nếu có)</label>
+                            <input asp-for="PromotionCode" class="form-control text-uppercase" placeholder="VD: WELCOME2026" />
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="SpecialRequests" class="form-label fw-semibold">Yêu cầu đặc biệt</label>
+                        <textarea asp-for="SpecialRequests" rows="3" class="form-control"
+                                  placeholder="VD: Phòng tầng cao, nhận phòng muộn..."></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg w-100 fw-semibold rounded-3">
+                        <i class="bi bi-check-circle me-2"></i>Xác nhận đặt phòng &amp; Thanh toán cọc
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card card-luxury p-4 bg-white sticky-top" style="top: 24px;">
+                <h5 class="fw-bold mb-3">Tóm tắt chi phí</h5>
+                @if (roomType is not null)
+                {
+                    <div class="mb-3">
+                        <div class="fw-bold fs-5 text-primary">@roomType.TypeName</div>
+                        <div class="small text-muted">
+                            Nhận: <strong>@Model.CheckInDate.ToString("dd/MM/yyyy")</strong> —
+                            Trả: <strong>@Model.CheckOutDate.ToString("dd/MM/yyyy")</strong> (@nights đêm)
+                        </div>
+                    </div>
+                }
+
+                <ul class="list-group list-group-flush mb-3">
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span>Đơn giá / đêm</span>
+                        <strong>@basePrice.ToString("N0")đ</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span>Số đêm</span>
+                        <strong>@nights đêm</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span>Số phòng</span>
+                        <strong id="summaryQty">@quantity</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0 fs-5 fw-bold text-primary">
+                        <span>Tạm tính</span>
+                        <span id="summaryTotal">@((basePrice * nights * quantity).ToString("N0"))đ</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0 text-success">
+                        <span>Tiền cọc giữ phòng (30%)</span>
+                        <strong id="summaryDeposit">@((basePrice * nights * quantity * 0.3m).ToString("N0"))đ</strong>
+                    </li>
+                </ul>
+                <p class="small text-muted mb-0">
+                    <i class="bi bi-info-circle me-1"></i>Nếu có mã khuyến mãi, hệ thống sẽ tự động trừ vào tổng tiền khi tạo đơn.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const basePrice = @basePrice;
+        const nights = @nights;
+
+        function updateSummary() {
+            const qty = Math.max(1, parseInt(document.getElementById('roomQty').value || '1'));
+            const total = basePrice * nights * qty;
+            const deposit = Math.round(total * 0.3);
+            document.getElementById('summaryQty').innerText = qty;
+            document.getElementById('summaryTotal').innerText = total.toLocaleString('vi-VN') + 'đ';
+            document.getElementById('summaryDeposit').innerText = deposit.toLocaleString('vi-VN') + 'đ';
+        }
+    </script>
+}
