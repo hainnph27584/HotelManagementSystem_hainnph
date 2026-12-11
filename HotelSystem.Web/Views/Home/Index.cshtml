@@ -1,0 +1,170 @@
+﻿@model HotelSystem.Shared.DTOs.Common.PagedResult<HotelSystem.Shared.DTOs.Rooms.RoomTypeAvailabilityDto>
+@using HotelSystem.Shared.DTOs.Rooms
+@{
+    ViewData["Title"] = "Trang chủ";
+    var search = ViewBag.SearchRequest as RoomSearchRequestDto ?? new RoomSearchRequestDto
+    {
+        CheckInDate = DateTime.Today,
+        CheckOutDate = DateTime.Today.AddDays(1),
+        Adults = 1,
+        Children = 0
+    };
+}
+
+<!-- Hero Banner -->
+<section class="hero-banner d-flex align-items-center text-white">
+    <div class="container text-center pb-4">
+        <span class="badge bg-light text-dark rounded-pill px-3 py-2 mb-3 fw-semibold">
+            <i class="bi bi-stars text-gold me-1"></i>Luxury Hospitality Experience
+        </span>
+        <h1 class="display-5 fw-bold mb-2">Trải nghiệm kỳ nghỉ đẳng cấp</h1>
+        <p class="lead opacity-75 mb-0">
+            Đặt phòng trực tuyến nhanh chóng, giá tốt nhất và xác nhận tức thì tại Grand Horizon Hotel.
+        </p>
+    </div>
+</section>
+
+<!-- Overlapping Search Box -->
+<div class="container hero-search-overlap">
+    <div class="card card-luxury p-3 p-md-4 bg-white">
+        <form asp-action="Index" method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label fw-semibold small text-muted">Ngày nhận phòng</label>
+                <input type="date" name="CheckInDate" class="form-control"
+                       value="@search.CheckInDate.ToString("yyyy-MM-dd")" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold small text-muted">Ngày trả phòng</label>
+                <input type="date" name="CheckOutDate" class="form-control"
+                       value="@search.CheckOutDate.ToString("yyyy-MM-dd")" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-semibold small text-muted">Người lớn</label>
+                <input type="number" name="Adults" min="1" max="10" class="form-control"
+                       value="@search.Adults" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-semibold small text-muted">Trẻ em</label>
+                <input type="number" name="Children" min="0" max="10" class="form-control"
+                       value="@search.Children" />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-gold w-100 fw-bold">
+                    <i class="bi bi-search me-1"></i>Tìm phòng
+                </button>
+            </div>
+            <div class="col-md-4">
+                <input type="text" name="Keyword" class="form-control form-control-sm" placeholder="Từ khóa (tên phòng, tiện nghi...)"
+                       value="@search.Keyword" />
+            </div>
+            <div class="col-md-3">
+                <input type="number" name="MinPrice" class="form-control form-control-sm" placeholder="Giá từ (VNĐ)"
+                       value="@search.MinPrice" />
+            </div>
+            <div class="col-md-3">
+                <input type="number" name="MaxPrice" class="form-control form-control-sm" placeholder="Giá đến (VNĐ)"
+                       value="@search.MaxPrice" />
+            </div>
+            <div class="col-md-2">
+                <select name="SortBy" class="form-select form-select-sm">
+                    <option value="">Sắp xếp mặc định</option>
+                    <option value="price_asc" selected="@(search.SortBy == "price_asc")">Giá tăng dần</option>
+                    <option value="price_desc" selected="@(search.SortBy == "price_desc")">Giá giảm dần</option>
+                </select>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Available Room Types Grid -->
+<section class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Hạng phòng phù hợp</h2>
+            <p class="text-muted mb-0">
+                Từ <strong>@search.CheckInDate.ToString("dd/MM/yyyy")</strong> đến <strong>@search.CheckOutDate.ToString("dd/MM/yyyy")</strong>
+                (@search.Adults người lớn, @search.Children trẻ em)
+            </p>
+        </div>
+    </div>
+
+    @if (Model is null || !Model.Items.Any())
+    {
+        <div class="alert alert-info rounded-4 p-4 text-center">
+            <i class="bi bi-info-circle fs-3 d-block mb-2"></i>
+            Không tìm thấy hạng phòng phù hợp với tiêu chí tìm kiếm của bạn. Vui lòng thử lại với ngày hoặc số lượng khách khác.
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var room in Model.Items)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="card card-luxury h-100 overflow-hidden bg-white">
+                        <img src="@(string.IsNullOrWhiteSpace(room.ImageUrl) ? "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80" : room.ImageUrl)"
+                             class="room-img-16-10" alt="@room.TypeName" />
+                        <div class="card-body d-flex flex-column p-4">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h5 class="card-title fw-bold mb-0">@room.TypeName</h5>
+                                @if (room.AvailableRoomCount > 0)
+                                {
+                                    <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2">
+                                        Còn @room.AvailableRoomCount phòng
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-2">
+                                        Hết phòng
+                                    </span>
+                                }
+                            </div>
+
+                            <p class="card-text text-muted small mb-3">@room.Description</p>
+
+                            <div class="d-flex flex-wrap gap-2 mb-3">
+                                <span class="badge bg-light text-dark border"><i class="bi bi-arrows-angle-expand me-1 text-gold"></i>@(room.AreaSqm ?? 25) m²</span>
+                                <span class="badge bg-light text-dark border"><i class="bi bi-people me-1 text-gold"></i>@room.MaxAdults lớn, @room.MaxChildren trẻ</span>
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(room.Amenities))
+                            {
+                                <div class="d-flex flex-wrap gap-1 mb-3">
+                                    @foreach (var am in room.Amenities.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(4))
+                                    {
+                                        <span class="badge bg-secondary-subtle text-secondary fw-normal">
+                                            <i class="bi bi-check2 me-1"></i>@am
+                                        </span>
+                                    }
+                                </div>
+                            }
+
+                            <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-bold fs-5 text-gold">@room.BasePrice.ToString("N0")đ <span class="fs-6 fw-normal text-muted">/ đêm</span></div>
+                                    <div class="small text-muted">Dự kiến @room.TotalNights đêm: <strong>@room.EstimatedTotalPrice.ToString("N0")đ</strong></div>
+                                </div>
+                                @if (room.AvailableRoomCount > 0)
+                                {
+                                    <a asp-controller="Booking" asp-action="Create"
+                                       asp-route-roomTypeId="@room.RoomTypeId"
+                                       asp-route-checkInDate="@search.CheckInDate.ToString("yyyy-MM-dd")"
+                                       asp-route-checkOutDate="@search.CheckOutDate.ToString("yyyy-MM-dd")"
+                                       class="btn btn-gold fw-semibold px-3 rounded-3">
+                                        Đặt ngay
+                                    </a>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-secondary px-3 rounded-3" disabled>Hết phòng</button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+        <partial name="_Pagination" model="Model" />
+    }
+</section>

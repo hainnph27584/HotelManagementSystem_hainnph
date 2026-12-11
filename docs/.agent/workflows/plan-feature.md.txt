@@ -1,0 +1,7 @@
+---
+description: Đọc đặc tả và lập kế hoạch triển khai tính năng
+---
+1. Đọc toàn bộ file đặc tả được chỉ định trong `docs/`.
+2. Kiểm tra cấu trúc hiện tại trong `src/core/` và `src/features/`.
+3. Tạo file kế hoạch chi tiết tại `docs/plan-<ten-tinh-nang>.md` liệt kê: danh sách file cần tạo/sửa, luồng dữ liệu và các bước thực hiện.
+4. Dừng lại và chờ tôi duyệt file kế hoạch trước khi viết bất kỳ dòng code nào.

@@ -1,0 +1,105 @@
+@model HotelSystem.Shared.DTOs.Bookings.BookingResponseDto
+@{
+    ViewData["Title"] = "Thanh toán cọc VietQR";
+    var depositInt = (long)Math.Round(Model.DepositAmount);
+    var vietQrUrl = $"https://img.vietqr.io/image/MB-0901000001-compact2.png?amount={depositInt}&addInfo={Uri.EscapeDataString(Model.BookingCode)}";
+    var expiresIso = Model.ExpiresAt?.ToString("O") ?? DateTime.UtcNow.AddMinutes(15).ToString("O");
+}
+
+<div class="container py-5">
+    @if (TempData["Error"] is string err)
+    {
+        <div class="alert alert-danger rounded-3 mb-4">@err</div>
+    }
+
+    <div class="row g-4">
+        <!-- Left: VietQR Dashed Frame -->
+        <div class="col-lg-7">
+            <div class="card card-luxury bg-white p-4 p-md-5 text-center">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div class="text-start">
+                        <h4 class="fw-bold mb-1">Thanh toán cọc VietQR</h4>
+                        <div class="small text-muted">Mã đơn: <strong class="text-dark">@Model.BookingCode</strong></div>
+                    </div>
+                    @if (Model.Status == "Pending")
+                    {
+                        <div class="text-end">
+                            <div class="small text-muted">Giữ chỗ còn lại</div>
+                            <div id="countdownTimer" class="fs-4 fw-bold text-gold">15:00</div>
+                        </div>
+                    }
+                </div>
+
+                <div class="p-4 rounded-4 mx-auto mb-4" style="border: 2px dashed #D97706; max-width: 360px; background: #FFFBEB;">
+                    <img src="@vietQrUrl" alt="VietQR Payment" class="img-fluid rounded-3" style="max-height: 300px;" />
+                    <div class="small text-muted mt-2">Quét mã bằng ứng dụng ngân hàng để chuyển khoản</div>
+                </div>
+
+                @if (Model.Status == "Pending")
+                {
+                    <form asp-action="ConfirmDeposit" asp-route-id="@Model.BookingId" method="post">
+                        <button type="submit" class="btn btn-gold btn-lg px-5 fw-bold rounded-3">
+                            <i class="bi bi-check2-all me-2"></i>Tôi đã thanh toán cọc
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <div class="alert alert-info mb-0">
+                        Đơn đặt phòng hiện đang ở trạng thái: <strong>@Model.Status</strong>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Right: Sticky Summary -->
+        <div class="col-lg-5">
+            <div class="card card-luxury bg-white p-4 sticky-top" style="top: 24px;">
+                <h5 class="fw-bold mb-3">Tóm tắt hóa đơn</h5>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span>Khách hàng</span>
+                        <strong>@Model.CustomerName</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span>Phòng được gán</span>
+                        <strong>@string.Join(", ", Model.Rooms.Select(r => $"{r.RoomNumber} ({r.TypeName})"))</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span>Nhận - Trả</span>
+                        <strong>@Model.CheckInDate.ToString("dd/MM") - @Model.CheckOutDate.ToString("dd/MM/yyyy")</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span>Tổng tiền phòng</span>
+                        <strong>@Model.TotalRoomAmount.ToString("N0")đ</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0 fs-5 text-gold fw-bold">
+                        <span>Số tiền cần cọc (30%)</span>
+                        <span>@Model.DepositAmount.ToString("N0")đ</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const timerEl = document.getElementById('countdownTimer');
+        if (timerEl) {
+            const expiresAt = new Date('@expiresIso').getTime();
+            const interval = setInterval(() => {
+                const now = new Date().getTime();
+                const diff = expiresAt - now;
+                if (diff <= 0) {
+                    clearInterval(interval);
+                    timerEl.innerText = '00:00 (Hết hạn)';
+                    return;
+                }
+                const mins = Math.floor(diff / 60000);
+                const secs = Math.floor((diff % 60000) / 1000);
+                timerEl.innerText = String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+            }, 1000);
+        }
+    </script>
+}
